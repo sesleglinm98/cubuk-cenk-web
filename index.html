@@ -111,8 +111,7 @@ html, body { height: 100%; overscroll-behavior: none; -webkit-user-select: none;
 }
 </style>
 <script>
-// iPhone'un sessiz anahtarı web sesini kapatmasın (Safari 16.4+).
-// Çevrim içi maç: bağlantı kodunu paylaşır (telefonda paylaşım menüsü, olmazsa pano, o da olmazsa kutu).
+// Çevrim içi maç: daveti paylaşır (telefonda paylaşım menüsü, olmazsa pano, o da olmazsa kutu).
 window.ccShare = function (text) {
   window.__ccShared = text;
   const box = () => { window.prompt('Bunu kopyalayıp rakibine gönder:', text); };
@@ -125,6 +124,22 @@ window.ccShare = function (text) {
     navigator.share({ text: text }).catch((e) => { if (!e || e.name !== 'AbortError') copy(); });
   } else { copy(); }
 };
+// Savaşı izlerken (dokunmadan) telefon ekranı kapanmasın; kapanınca oyun ve çevrim içi bağlantı durur.
+(function () {
+  if (!navigator.wakeLock) return;
+  let lock = null, busy = false;
+  const ask = () => {
+    if (lock || busy || document.visibilityState !== 'visible') return;
+    busy = true;
+    navigator.wakeLock.request('screen').then((l) => {
+      lock = l; l.addEventListener('release', () => { lock = null; });
+    }, () => {}).finally(() => { busy = false; });
+  };
+  document.addEventListener('visibilitychange', ask);
+  document.addEventListener('pointerdown', ask, true);
+  ask();
+})();
+// iPhone'un sessiz anahtarı web sesini kapatmasın (Safari 16.4+).
 try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; } } catch (e) {}
 
 // Godot'nun ses efektleri tarayıcıda çalışmaz: kalabalık savaşta ses bozulmasın diye çıkışa sınırlayıcı tak.
@@ -162,7 +177,7 @@ try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; } 
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2713004,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2731992,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
