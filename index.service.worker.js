@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1797188145|2429448';
+const CACHE_VERSION = '1797188145|2429448|p1';
 /** @type {string} */
 const CACHE_PREFIX = 'Çubuk Cenk-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
@@ -21,7 +21,11 @@ const CACHEABLE_FILES = ["index.wasm","index.pck"];
 const FULL_CACHE = CACHED_FILES.concat(CACHEABLE_FILES);
 
 self.addEventListener('install', (event) => {
-	event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHED_FILES)));
+	event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.all(CACHED_FILES.map(async (name) => {
+		const r = await fetch(name, { cache: 'reload' });
+		if (!(await usable(r))) throw new Error('Bozuk dosya: ' + name);
+		await cache.put(name, r);
+	}))));
 });
 
 self.addEventListener('activate', (event) => {
@@ -72,7 +76,7 @@ async function fetchAndCache(event, cache, isCacheable) {
 	let response = await event.preloadResponse;
 	if (response == null) {
 		// Or, go over network.
-		response = await self.fetch(event.request);
+		response = await self.fetch(event.request, { cache: 'no-cache' });
 	}
 
 	if (ENSURE_CROSSORIGIN_ISOLATION_HEADERS) {
@@ -80,8 +84,8 @@ async function fetchAndCache(event, cache, isCacheable) {
 	}
 
 	if (isCacheable) {
-		// And update the cache
-		cache.put(event.request, response.clone());
+		const copy = response.clone();
+		event.waitUntil(usable(copy).then((ok) => (ok ? cache.put(event.request, copy) : null)));
 	}
 
 	return response;
@@ -164,3 +168,8 @@ self.addEventListener('message', (event) => {
 	});
 });
 
+
+// cubukcenk-patch: boş ya da hatalı yanıt önbelleğe alınmaz (bkz. tools/patch_web.py).
+async function usable(response) {
+	return response.ok && (await response.clone().blob()).size > 0;
+}
