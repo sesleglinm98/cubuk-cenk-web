@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1797185465|2359690';
+const CACHE_VERSION = '1797188145|2429448';
 /** @type {string} */
 const CACHE_PREFIX = 'Çubuk Cenk-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
